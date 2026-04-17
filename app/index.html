@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>핏인테리어 (FitInterior) — MVP Prototype</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          deepgreen: '#2F5D50',
+          cream: '#F8F4E9',
+          trustblue: '#3E6B9A',
+          coral: '#D87A6A',
+          safe: '#4A9B7F',
+          caution: '#E0A858',
+          alert: '#C0564F',
+        },
+        fontFamily: {
+          sans: ['"Noto Sans KR"', 'system-ui', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'monospace'],
+        }
+      }
+    }
+  }
+</script>
+<style>
+  body { font-family: 'Noto Sans KR', sans-serif; }
+  .num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+  .tab-active { background: #2F5D50; color: white; }
+  .sticky-col { position: sticky; left: 0; z-index: 10; }
+</style>
+</head>
+<body class="bg-cream min-h-screen">
+
+<!-- 헤더 -->
+<header class="bg-white border-b border-gray-200">
+  <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg bg-deepgreen flex items-center justify-center text-white font-bold">핏</div>
+      <h1 class="text-xl font-bold text-deepgreen">핏인테리어</h1>
+      <span class="text-xs text-gray-400 ml-2">MVP Prototype</span>
+    </div>
+    <div class="text-sm text-gray-600">준희 · 민수 부부 님</div>
+  </div>
+</header>
+
+<!-- 예산 프로그레스 (상단 고정) -->
+<div id="budget-bar" class="bg-white border-b border-gray-200 sticky top-0 z-20">
+  <div class="max-w-7xl mx-auto px-6 py-3">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-sm text-gray-600">예산 현황</span>
+      <span id="budget-text" class="text-sm font-medium"></span>
+    </div>
+    <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+      <div id="budget-fill" class="h-full transition-all duration-500" style="width: 0%"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 탭 네비 -->
+<nav class="max-w-7xl mx-auto px-6 mt-6">
+  <div class="inline-flex rounded-lg bg-white border border-gray-200 p-1">
+    <button class="tab-btn px-4 py-2 rounded-md text-sm font-medium tab-active" data-tab="dashboard">대시보드</button>
+    <button class="tab-btn px-4 py-2 rounded-md text-sm font-medium" data-tab="upload">견적 추가</button>
+    <button class="tab-btn px-4 py-2 rounded-md text-sm font-medium" data-tab="compare">비교 뷰</button>
+    <button class="tab-btn px-4 py-2 rounded-md text-sm font-medium" data-tab="checklist">체크리스트</button>
+  </div>
+</nav>
+
+<main class="max-w-7xl mx-auto px-6 py-6">
+
+  <!-- 대시보드 -->
+  <section id="tab-dashboard" class="tab-content">
+    <h2 class="text-2xl font-bold text-gray-800 mb-1">안녕하세요, 준희 님! 👋</h2>
+    <p class="text-gray-600 mb-6">오늘의 인테리어 견적 현황을 확인해보세요.</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div class="bg-white rounded-xl p-5 border border-gray-200">
+        <div class="text-sm text-gray-500 mb-1">총 예산</div>
+        <div class="num text-2xl font-bold text-deepgreen" id="card-budget">-</div>
+      </div>
+      <div class="bg-white rounded-xl p-5 border border-gray-200">
+        <div class="text-sm text-gray-500 mb-1">최저가 견적</div>
+        <div class="num text-2xl font-bold text-safe" id="card-lowest">-</div>
+      </div>
+      <div class="bg-white rounded-xl p-5 border border-gray-200">
+        <div class="text-sm text-gray-500 mb-1">업체 수</div>
+        <div class="num text-2xl font-bold text-gray-800" id="card-count">-</div>
+      </div>
+    </div>
+
+    <h3 class="text-lg font-semibold text-gray-800 mb-3">내 업체 견적</h3>
+    <div id="company-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+  </section>
+
+  <!-- 업로드 -->
+  <section id="tab-upload" class="tab-content hidden">
+    <h2 class="text-2xl font-bold text-gray-800 mb-1">견적서 추가</h2>
+    <p class="text-gray-600 mb-6">PDF, 이미지, 엑셀 또는 직접 입력으로 견적을 추가할 수 있어요.</p>
+
+    <div class="bg-white rounded-xl p-8 border border-gray-200 max-w-2xl">
+      <!-- Step Indicator -->
+      <div class="flex items-center justify-center gap-2 mb-8">
+        <div class="step flex items-center gap-2" data-step="1">
+          <div class="w-8 h-8 rounded-full bg-deepgreen text-white flex items-center justify-center text-sm font-medium">1</div>
+          <span class="text-sm">파일</span>
+        </div>
+        <div class="w-12 h-px bg-gray-300"></div>
+        <div class="step flex items-center gap-2" data-step="2">
+          <div class="w-8 h-8 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center text-sm">2</div>
+          <span class="text-sm text-gray-500">업체 정보</span>
+        </div>
+        <div class="w-12 h-px bg-gray-300"></div>
+        <div class="step flex items-center gap-2" data-step="3">
+          <div class="w-8 h-8 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center text-sm">3</div>
+          <span class="text-sm text-gray-500">확인</span>
+        </div>
+      </div>
+
+      <!-- Step 1 -->
+      <div id="step-1">
+        <div class="border-2 border-dashed border-deepgreen/50 rounded-xl p-10 text-center hover:border-deepgreen transition cursor-pointer">
+          <div class="text-5xl mb-3">📄</div>
+          <p class="font-medium text-gray-700">파일을 끌어다 놓거나 선택하세요</p>
+          <p class="text-xs text-gray-500 mt-2">PDF · JPG · PNG · XLSX</p>
+        </div>
+        <div class="text-center my-4 text-gray-400 text-sm">또는</div>
+        <button class="w-full py-3 border border-deepgreen text-deepgreen rounded-lg font-medium hover:bg-deepgreen/5">
+          직접 입력하기
+        </button>
+      </div>
+
+      <div class="flex justify-between mt-8 pt-6 border-t">
+        <button class="text-gray-500 hover:text-gray-700">← 취소</button>
+        <button class="px-5 py-2 bg-deepgreen text-white rounded-lg font-medium">다음 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 비교 뷰 -->
+  <section id="tab-compare" class="tab-content hidden">
+    <div class="flex items-center justify-between mb-1">
+      <h2 class="text-2xl font-bold text-gray-800">견적 비교</h2>
+      <div class="flex gap-2">
+        <button class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">PDF 저장</button>
+        <button class="px-3 py-1.5 text-sm bg-deepgreen text-white rounded-lg">업체 추가</button>
+      </div>
+    </div>
+    <p class="text-gray-600 mb-6">🟢 최저가 · 🔴 최고가 · 좌측 항목은 스크롤 시 고정</p>
+
+    <div class="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+      <table class="w-full">
+        <thead>
+          <tr class="bg-gray-50 border-b border-gray-200">
+            <th class="sticky-col bg-gray-50 text-left px-4 py-3 text-sm font-semibold text-gray-700 min-w-[140px]">항목</th>
+            <th id="th-A" class="text-right px-4 py-3 text-sm font-semibold text-gray-700 min-w-[140px]">A업체</th>
+            <th id="th-B" class="text-right px-4 py-3 text-sm font-semibold text-gray-700 min-w-[140px]">B업체</th>
+            <th id="th-C" class="text-right px-4 py-3 text-sm font-semibold text-gray-700 min-w-[140px]">C업체</th>
+          </tr>
+        </thead>
+        <tbody id="compare-body"></tbody>
+        <tfoot>
+          <tr class="bg-cream border-t-2 border-deepgreen/30">
+            <td class="sticky-col bg-cream px-4 py-3 text-sm font-bold text-gray-800">총합</td>
+            <td id="sum-A" class="num text-right px-4 py-3 font-bold"></td>
+            <td id="sum-B" class="num text-right px-4 py-3 font-bold"></td>
+            <td id="sum-C" class="num text-right px-4 py-3 font-bold"></td>
+          </tr>
+          <tr class="bg-cream">
+            <td class="sticky-col bg-cream px-4 py-2 text-sm text-gray-600">예산 대비</td>
+            <td id="pct-A" class="num text-right px-4 py-2 text-sm"></td>
+            <td id="pct-B" class="num text-right px-4 py-2 text-sm"></td>
+            <td id="pct-C" class="num text-right px-4 py-2 text-sm"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!-- 체크리스트 -->
+  <section id="tab-checklist" class="tab-content hidden">
+    <h2 class="text-2xl font-bold text-gray-800 mb-1">계약 전 체크리스트</h2>
+    <p class="text-gray-600 mb-6">계약 전 꼭 확인해야 할 20문항을 체크하세요.</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-[1fr,320px] gap-6">
+      <div id="checklist-items" class="space-y-3"></div>
+
+      <aside class="bg-white rounded-xl border border-gray-200 p-6 h-fit sticky top-24">
+        <h3 class="font-semibold text-gray-800 mb-4 text-center">진행률</h3>
+        <div class="flex justify-center mb-4">
+          <svg width="140" height="140" viewBox="0 0 140 140">
+            <circle cx="70" cy="70" r="60" fill="none" stroke="#E5E5E5" stroke-width="12"/>
+            <circle id="progress-circle" cx="70" cy="70" r="60" fill="none" stroke="#2F5D50" stroke-width="12"
+                    stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="377"
+                    transform="rotate(-90 70 70)" style="transition: stroke-dashoffset 0.6s;"/>
+            <text id="progress-text" x="70" y="78" text-anchor="middle" font-size="24" font-weight="700" fill="#2F5D50" font-family="JetBrains Mono">0/20</text>
+          </svg>
+        </div>
+        <div id="progress-label" class="text-center text-sm text-gray-600 mb-4">시작해보세요</div>
+        <button id="complete-btn" class="w-full py-3 rounded-lg font-medium bg-gray-200 text-gray-400 cursor-not-allowed" disabled>계약 확인 완료</button>
+      </aside>
+    </div>
+  </section>
+
+</main>
+
+<footer class="max-w-7xl mx-auto px-6 py-8 text-center text-xs text-gray-400">
+  핏인테리어 MVP Prototype · GitHub 워크숍 · selfish-workshop0417/27_green
+</footer>
+
+<script>
+  // ========== 데이터 ==========
+  const BUDGET = 35000000; // 3,500만 원
+
+  const ITEMS = ['철거', '목공', '도배', '바닥', '싱크대', '욕실', '전기', '조명', '타일', '페인트', '폐기물', '시공관리비', 'VAT'];
+
+  const COMPANIES = {
+    A: { name: 'A업체', values: [1500000, 3200000, 1700000, 2800000, 5200000, 4800000, 1200000, 800000, 1500000, 600000, 300000, 2800000, 3600000] },
+    B: { name: 'B업체', values: [1200000, 3800000, 2200000, 2400000, 4800000, 4500000, 1100000, 900000, 1400000, 550000, 280000, 2500000, 3300000] },
+    C: { name: 'C업체', values: [1800000, 2900000, 2000000, 3100000, 4500000, 5200000, 1350000, 850000, 1600000, 620000, 320000, 3000000, 3800000] },
+  };
+
+  const CHECKLIST = [
+    'VAT(부가세)가 포함되어 있나요?',
+    'AS 기간과 범위가 명시되어 있나요?',
+    '시공 시작·종료 일정이 명시되어 있나요?',
+    '중도금·잔금 지급 시점이 명확한가요?',
+    '추가 비용 발생 기준이 계약서에 있나요?',
+    '자재 브랜드·모델이 명시되어 있나요?',
+    '폐기물 처리비가 포함되어 있나요?',
+    '시공 중 사진 공유 가능한가요?',
+    '하자보수 절차가 명시되어 있나요?',
+    '기존 가구 이동·보호 비용 포함인가요?',
+    '시공 담당자 연락처를 받았나요?',
+    '현장 실측 결과 문서를 받았나요?',
+    '공사 소음 민원 대응은 누구 책임인가요?',
+    '추가 공사 발생 시 견적 재확인 가능한가요?',
+    '계약 파기 시 환불 조건이 있나요?',
+    '보험 가입 여부를 확인했나요?',
+    '공용 공간 손상 시 책임 범위는?',
+    '사전 디자인 수정 횟수 제한이 있나요?',
+    '최종 검수 절차가 있나요?',
+    '완공 후 하자 제보 채널이 있나요?',
+  ];
+
+  const money = (n) => n.toLocaleString('ko-KR') + '원';
+  const moneyShort = (n) => Math.round(n/10000).toLocaleString('ko-KR') + '만';
+
+  // ========== 예산 바 ==========
+  function renderBudgetBar() {
+    const totals = Object.values(COMPANIES).map(c => c.values.reduce((a,b)=>a+b, 0));
+    const lowest = Math.min(...totals);
+    const pct = Math.min(100, Math.round(lowest / BUDGET * 100));
+    const fill = document.getElementById('budget-fill');
+    const text = document.getElementById('budget-text');
+    const color = pct >= 100 ? '#C0564F' : pct >= 80 ? '#E0A858' : '#4A9B7F';
+    const emoji = pct >= 100 ? '🔴' : pct >= 80 ? '🟡' : '🟢';
+    fill.style.width = pct + '%';
+    fill.style.background = color;
+    text.textContent = `${emoji} ${moneyShort(lowest)} / ${moneyShort(BUDGET)} (${pct}%)`;
+  }
+
+  // ========== 대시보드 ==========
+  function renderDashboard() {
+    const totals = Object.entries(COMPANIES).map(([k,c]) => ({ key:k, name:c.name, total: c.values.reduce((a,b)=>a+b, 0)}));
+    const lowest = Math.min(...totals.map(t=>t.total));
+    document.getElementById('card-budget').textContent = moneyShort(BUDGET);
+    document.getElementById('card-lowest').textContent = moneyShort(lowest);
+    document.getElementById('card-count').textContent = totals.length + '곳';
+
+    const cards = document.getElementById('company-cards');
+    cards.innerHTML = totals.map(t => {
+      const pct = Math.round(t.total / BUDGET * 100);
+      const isLowest = t.total === lowest;
+      const badge = isLowest ? '<span class="text-xs px-2 py-0.5 bg-safe/15 text-safe rounded-full font-medium">최저가</span>' : '';
+      const barColor = pct >= 100 ? 'bg-alert' : pct >= 80 ? 'bg-caution' : 'bg-safe';
+      return `
+        <div class="bg-white rounded-xl p-5 border border-gray-200 hover:shadow-md transition">
+          <div class="flex items-center justify-between mb-2">
+            <div class="font-semibold text-gray-800">${t.name}</div>
+            ${badge}
+          </div>
+          <div class="num text-2xl font-bold text-deepgreen mb-1">${moneyShort(t.total)}원</div>
+          <div class="text-xs text-gray-500 mb-3">예산의 ${pct}%</div>
+          <div class="w-full h-1.5 bg-gray-100 rounded-full">
+            <div class="h-full ${barColor} rounded-full" style="width:${Math.min(100,pct)}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ========== 비교 뷰 ==========
+  function renderCompare() {
+    const body = document.getElementById('compare-body');
+    const keys = Object.keys(COMPANIES);
+    body.innerHTML = ITEMS.map((item, i) => {
+      const rowVals = keys.map(k => COMPANIES[k].values[i]);
+      const min = Math.min(...rowVals);
+      const max = Math.max(...rowVals);
+      const cells = keys.map((k, idx) => {
+        const v = rowVals[idx];
+        let cls = 'num text-right px-4 py-3 text-sm';
+        let marker = '';
+        if (rowVals.length > 1 && min !== max) {
+          if (v === min) { cls += ' bg-safe/10 text-safe font-semibold'; marker = ' 🟢'; }
+          else if (v === max) { cls += ' bg-alert/10 text-alert font-semibold'; marker = ' 🔴'; }
+        }
+        return `<td class="${cls}">${moneyShort(v)}${marker}</td>`;
+      }).join('');
+      return `<tr class="border-b border-gray-100 hover:bg-gray-50">
+        <td class="sticky-col bg-white text-sm font-medium text-gray-700 px-4 py-3">${item}</td>
+        ${cells}
+      </tr>`;
+    }).join('');
+
+    keys.forEach(k => {
+      const total = COMPANIES[k].values.reduce((a,b)=>a+b, 0);
+      const pct = Math.round(total / BUDGET * 100);
+      document.getElementById('sum-'+k).textContent = moneyShort(total);
+      const pctEl = document.getElementById('pct-'+k);
+      const emoji = pct >= 100 ? '🔴' : pct >= 80 ? '🟡' : '🟢';
+      pctEl.textContent = `${emoji} ${pct}%`;
+    });
+  }
+
+  // ========== 체크리스트 ==========
+  const checkState = Array(CHECKLIST.length).fill(null); // null | 'yes' | 'no' | 'check'
+
+  function renderChecklist() {
+    const list = document.getElementById('checklist-items');
+    list.innerHTML = CHECKLIST.map((q, i) => {
+      const state = checkState[i];
+      const stateBadge = {
+        yes: '<span class="text-xs px-2 py-0.5 bg-safe/15 text-safe rounded-full">예</span>',
+        no: '<span class="text-xs px-2 py-0.5 bg-gray-200 text-gray-600 rounded-full">아니오</span>',
+        check: '<span class="text-xs px-2 py-0.5 bg-caution/20 text-caution rounded-full">⚠️ 확인필요</span>',
+        null: ''
+      };
+      const btnCls = (s) => {
+        const base = 'text-xs px-3 py-1.5 rounded-md border font-medium transition ';
+        if (state === s) {
+          if (s === 'yes') return base + 'bg-safe text-white border-safe';
+          if (s === 'no') return base + 'bg-gray-500 text-white border-gray-500';
+          if (s === 'check') return base + 'bg-caution text-white border-caution';
+        }
+        return base + 'border-gray-300 text-gray-600 hover:bg-gray-50';
+      };
+      return `<div class="bg-white rounded-xl p-4 border border-gray-200 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 flex-1">
+          <span class="num text-xs text-gray-400 w-6">${String(i+1).padStart(2,'0')}</span>
+          <span class="text-sm text-gray-800">${q}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          ${stateBadge[state ?? 'null']}
+          <div class="flex gap-1">
+            <button class="${btnCls('yes')}" onclick="setCheck(${i},'yes')">예</button>
+            <button class="${btnCls('no')}" onclick="setCheck(${i},'no')">아니오</button>
+            <button class="${btnCls('check')}" onclick="setCheck(${i},'check')">확인필요</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+
+    const done = checkState.filter(s => s !== null).length;
+    const needCheck = checkState.filter(s => s === 'check').length;
+    const circle = document.getElementById('progress-circle');
+    const text = document.getElementById('progress-text');
+    const label = document.getElementById('progress-label');
+    const btn = document.getElementById('complete-btn');
+    const circumference = 2 * Math.PI * 60;
+    circle.setAttribute('stroke-dashoffset', circumference * (1 - done/CHECKLIST.length));
+    text.textContent = `${done}/${CHECKLIST.length}`;
+
+    if (done < CHECKLIST.length) {
+      label.textContent = `${CHECKLIST.length - done}개 항목이 남았어요`;
+      btn.disabled = true;
+      btn.className = 'w-full py-3 rounded-lg font-medium bg-gray-200 text-gray-400 cursor-not-allowed';
+    } else if (needCheck > 0) {
+      label.innerHTML = `<span class="text-caution font-medium">⚠️ ${needCheck}개 "확인필요" 항목이 있어요</span>`;
+      btn.disabled = true;
+      btn.className = 'w-full py-3 rounded-lg font-medium bg-caution/20 text-caution cursor-not-allowed';
+    } else {
+      label.innerHTML = '<span class="text-safe font-medium">✓ 모든 확인 완료!</span>';
+      btn.disabled = false;
+      btn.className = 'w-full py-3 rounded-lg font-medium bg-deepgreen text-white hover:bg-deepgreen/90';
+    }
+  }
+
+  function setCheck(i, s) {
+    checkState[i] = checkState[i] === s ? null : s;
+    renderChecklist();
+  }
+
+  // ========== 탭 전환 ==========
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('tab-active'));
+      btn.classList.add('tab-active');
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+      document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+    });
+  });
+
+  // ========== 초기 렌더 ==========
+  renderBudgetBar();
+  renderDashboard();
+  renderCompare();
+  renderChecklist();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//tmp/workshop-toolkit-check/**)",
+      "Read(//tmp/workshop-toolkit-check/.claude-plugin/**)",
+      "Read(//tmp/**)",
+      "Bash(where claude *)",
+      "Bash(npm --version)",
+      "Bash(npm install *)",
+      "Bash(claude --version)",
+      "Bash(npm bin *)",
+      "Bash(npm config *)",
+      "Bash(\"C:/Users/PCuser/AppData/Roaming/npm/claude.cmd\" --version)",
+      "Bash(cmd /c \"dir C:\\\\Users\\\\PCuser\\\\AppData\\\\Roaming\\\\npm\\\\claude.cmd\")",
+      "Bash(cmd /c \"where node & where npm & node --version & npm --version\")",
+      "Bash(/c/Users/PCuser/AppData/Roaming/npm/claude --version)",
+      "Bash(mkdir -p /c/Users/PCuser/.claude/commands)",
+      "Bash(cp /tmp/workshop-toolkit-check/plugins/website-prd-builder/commands/website-prd.md /c/Users/PCuser/.claude/commands/website-prd.md)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git config *)",
+      "WebFetch(domain:github.com)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" https://github.com/obra/superpowers-marketplace)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" https://github.com/obra/superpowers)",
+      "Bash(gh api *)",
+      "WebFetch(domain:raw.githubusercontent.com)"
+    ]
+  }
+}
